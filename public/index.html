@@ -372,6 +372,11 @@ const SCENARIOS = [
     video: { ar: 'videos/fainting_ar.mp4', en: null },
     steps: { ar: '1. مدّد الشخص على ظهره وارفع ساقيه قرابة 30 سم إن لم يكن هناك إصابة.\n2. حرّر أي ملابس ضيقة حول رقبته أو خصره ووفّر تهوية جيدة حوله.\n3. تحقق من تنفسه، وإن لم يستفق خلال دقيقة واحدة اتصل بالإسعاف 998 فورًا.\n4. عند استفاقته، أعطه الوقت قبل الجلوس أو الوقوف، وقدّم له ماءً إن كان واعيًا تمامًا.\n5. اتصل بالإسعاف 998 أيضًا إذا سقط وأصيب، أو كان حاملاً، أو رافقه ألم بالصدر أو خفقان غير منتظم.',
            en: '1. Lay the person flat on their back and raise their legs about 30 cm if there\'s no sign of injury.\n2. Loosen any tight clothing around the neck or waist and give them fresh air.\n3. Check their breathing; if they don\'t come round within a minute, call ambulance 998 immediately.\n4. Once they wake up, give them time before sitting or standing, and offer water only once fully alert.\n5. Also call ambulance 998 if they were injured in a fall, are pregnant, or have chest pain or an irregular heartbeat.' } },
+  { id: 'injured', test: /(?<![\u0600-\u06FF])(?:مصاب|مصابة|مصابين|جريح|جريحة|جرحى|مجروح|مجروحة|إصابة|اصابة|إصابات)(?!\s*ب(?:ال)?(?:سكر|ضغط|كورونا|مرض|فيروس|عدوى))|injured|injury|\bhurt\b|wounded/i,
+    title: { ar: 'شخص مصاب أو جريح', en: 'Injured person' },
+    video: { ar: ['videos/bleeding_ar.mp4', 'videos/bleeding_ar_2.mp4'], en: null },
+    steps: { ar: 'خذنا خطوة خطوة، أنا وياك. نفّذ هذا الآن:\n1. تأكد أن المكان آمن لك وللمصاب (ابتعد عن السير والنار والخطر)، ولا تحرّكه إلا إذا كان في خطر مباشر.\n2. اتصل بالإسعاف 998 فورًا إذا كانت الإصابة خطيرة أو كان فاقد الوعي أو لا يتنفس أو يوجد نزيف شديد.\n3. ناده بصوت عالٍ وتحقق من وعيه وتنفسه.\n4. أوقف أي نزيف بالضغط المباشر بقماش نظيف، ولا تنزع القماش حتى لو تشرّب بالدم.\n5. لا تعطه أكلًا أو شربًا، ولا تحرّك رقبته أو ظهره إن شككت بإصابة فيهما.\n6. غطّه ليبقى دافئًا وابقَ معه حتى يصل الإسعاف. وأخبرني بنوع الإصابة (نزيف، كسر، حرق...) لأعطيك الخطوات الدقيقة.',
+           en: 'Let us take it step by step. Do this now:\n1. Make sure the scene is safe for you and the person (away from traffic, fire or danger) and do not move them unless they are in immediate danger.\n2. Call ambulance 998 right away if the injury is serious, they are unconscious, not breathing, or bleeding heavily.\n3. Call out to them loudly and check their consciousness and breathing.\n4. Stop any bleeding with direct pressure using a clean cloth, and do not remove it even if it soaks through.\n5. Give no food or drink, and do not move the neck or back if you suspect an injury there.\n6. Cover them to keep them warm and stay with them until the ambulance arrives. Tell me the type of injury (bleeding, fracture, burn...) and I will give precise steps.' } },
 ];
 function detectScenario(text) { if (!text) return null; for (const sc of SCENARIOS) if (sc.test.test(text)) return sc; return null; }
 // يدعم فيديو واحدًا أو أكثر لكل لغة (نص واحد أو مصفوفة نصوص) مع نفس منطق التبديل للغة الأخرى عند غيابه
@@ -1029,7 +1034,7 @@ async function send(text) {
   inp.value = ''; app.classList.add('started'); insertDisclaimer(); add(text, 'user'); playSend();
   pushHistory('user', text);
   const namesPlace = /(?:بالقرب من|بجوار|بجانب|(?<![أاإ])قرب|(?<![أاإ])جنب|قريب من|مقابل|بمحاذاة|near|close to|beside|next to)\s+\S/i.test(text);
-  const needsPlace = /قريب|أقرب|مستشفى|عيادة|ميكانيك|ورشة|بنشر|تواير|إطار|اطار|غسيل|زيت|سحب|ونش|ريكفري|ريكفرى|ريكوفري|سطحة|وينش|winch|recovery\s+(?:truck|vehicle|service)|nearest|nearby|hospital|clinic|mechanic|garage|tow/i.test(text);
+  const needsPlace = /قريب|أقرب|مستشفى|عيادة|ميكانيك|ورشة|بنشر|تواير|إطار|اطار|تاير|مفشوش|مبنشر|مثقوب|(?<![\u0600-\u06FF])(?:ال|ب)?كفر(?:ات|ي|ك|ه)?(?![\u0600-\u06FF])|flat\s*ti|tyre|tire|puncture|غسيل|زيت|سحب|ونش|ريكفري|ريكفرى|ريكوفري|سطحة|وينش|winch|recovery\s+(?:truck|vehicle|service)|nearest|nearby|hospital|clinic|mechanic|garage|tow/i.test(text);
   // إذا كانت الرسالة تطابق سيناريو إسعافي معروف (وليست طلب بحث عن مكان)، نعرض الخطوات والفيديو
   // فورًا من الدليل الجاهز بدل انتظار رد الذكاء الاصطناعي — أسرع وأدق في حالات الطوارئ
   const sc = !needsPlace ? detectScenario(text) : null;
