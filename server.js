@@ -607,9 +607,10 @@ const PLACE_STOP = /مساعد|حاج|احتاج|أحتاج|محتاج|مصاب|
 function placeStatement(text, askedLocation) {
   const t = String(text || "").trim();
   const a = t.match(/(?:موقعي|مكاني)\s*(?:هو|الحين|حاليا|حالياً)?\s*(?:في|عند|قرب)?\s*([^\n.,،؟!]{2,40})$/i);
-  const b = t.match(/(?:أنا|انا|نحن|احنا|موجود(?:ين)?|واقف(?:ين)?|عالق(?:ين)?|وصلت)\s*(?:حاليا|حالياً|الحين|الآن|الان)?\s*(?:في|عند|قرب|بالقرب من|بمنطقة|منطقة|ب(?=ال))\s*([^\n.,،؟!]{2,40})$/i);
+  const b = t.match(/(?:أنا|انا|نحن|احنا|موجود(?:ين)?|واقف(?:ين)?|عالق(?:ين)?|وصلت)\s*(?:حاليا|حالياً|الحين|الآن|الان)?\s*(?:في|داخل|عند|قرب|بالقرب من|بمنطقة|منطقة|ب(?=ال))\s*([^\n.,،؟!]{2,40})$/i);
   const c = /^(?:i am|i'm|im)\s+(?:in|at|near)\s+([^\n.,?!]{2,40})$/i.exec(t);
-  let m = a || b || c;
+  const d = t.match(/^(?:في|داخل)\s+([^\n.,،؟!]{2,40})$/);
+  let m = a || b || c || d;
   // رد قصير على سؤال "وين موقعك؟": الرسالة كلها اسم المكان
   if (!m && askedLocation && t.split(/\s+/).length <= 3 && !/[?؟]/.test(t)) m = [t, t];
   if (!m) return null;
@@ -634,6 +635,69 @@ function bareLocalPlace(text) {
   }
   return null;
 }
+
+// ---- التقاط اسم منطقة معروفة من أي مكان داخل الجملة ("انا داخل الشامخة وابي ورشة"، "ابي ونش بالمصفح") ----
+// [النمط على النص المبسّط (بدون همزات، وة = ه)، الاسم المعتمد، يحتاج كلمة مكان قبله لأن له معنى ثاني]
+const TEXT_PLACES = [
+  ["محمد بن زايد|mohamm?ed bin zayed|mbz", "مدينة محمد بن زايد"],
+  ["بني ?ياس|bani ?yas", "بني ياس"],
+  ["وثبه|al wath?bah?", "الوثبة"],
+  ["مفرق|mafraq", "المفرق"],
+  ["شامخه|shamkha", "الشامخة"],
+  ["شوامخ|shawamekh", "الشوامخ"],
+  ["شخبوط|shakhbout", "شخبوط"],
+  ["مصفح|mussaf+ah?", "المصفح"],
+  ["شهامه|shahama", "الشهامة"],
+  ["سويحان|sweihan|swaihan", "السويحان"],
+  ["جزيره ياس|yas island", "جزيرة ياس"],
+  ["جزيره الريم|reem island", "جزيرة الريم"],
+  ["خالديه|khalidiy?a", "الخالدية"],
+  ["كورنيش|corniche", "شارع الكورنيش"],
+  ["رحبه|rahba", "الرحبة", true],
+  ["فلاح|al falah", "الفلاح", true],
+  ["بطين|al bateen", "البطين", true],
+  ["خليفه|khalifa city", "خليفة", true],
+  ["عين|al ain", "العين", true],
+  ["دبي|dubai", "دبي"],
+  ["شارقه|sharjah", "الشارقة"],
+  ["عجمان|ajman", "عجمان"],
+  ["ام القيوين|umm al quwain", "أم القيوين"],
+  ["راس الخيمه|ras al khaimah", "رأس الخيمة"],
+  ["فجيره|fujairah", "الفجيرة"],
+  ["ابو ?ظبي|abu dhabi", "أبوظبي"],
+];
+const PLACE_CUE = /(?:(?:^|\s)(?:في|داخل|عند|قرب|جنب|من|منطقه|مدينه|حي|in|at|near)\s+|(?:^|\s)[وف]?ب)$/;
+function findPlaceInText(text, kind) {
+  const t = normAr(normalizeDigits(String(text || ""))).replace(/[.,،؟?!]/g, " ").replace(/\s+/g, " ").trim();
+  const tail = "(?:\\s+(?:ال)?(شرق|غرب|شمال|جنوب|صناعيه|east|west|north|south)(?![ء-ي]))?(?:\\s+(\\d{1,3}|(?:واحد|اثنين|ثلاثه?|اربعه?|خمسه?|سته?|سبعه?|ثمان(?:يه)?|تسعه?|عشره?)(?![ء-ي])))?";
+  for (const [src, name, ambiguous] of TEXT_PLACES) {
+    const m = t.match(new RegExp("(?<![ء-يa-z])(?:[وف]?(?:بال|لل|ال|ب|ل)?)(?:" + src + ")(?![ء-يa-z])" + tail));
+    if (!m) continue;
+    const before = t.slice(0, m.index) + (/^[وف]?(?:ب|لل)/.test(m[0]) && !/^بني/.test(m[0]) ? " ب" : "");
+    if (ambiguous && !PLACE_CUE.test(before)) continue;
+    // "العين" تعني أيضًا عضو العين: نقبلها فقط كمدينة أو مع تصريح بالموقع أو طلب خدمة سيارات
+    if (name === "العين" && !/al ain/.test(m[0]) && !/مدينه\s*$|(?:انا|احنا|موقعي|مكاني|ساكن)[^]*$/.test(before) && !(kind && (kind.curated || kind.recovery))) continue;
+    const q = [name, m[1] === "صناعيه" ? "الصناعية" : m[1], m[2]].filter(Boolean).join(" ");
+    const zone = RECOVERY.providers.flatMap(p => p.zones || []).find(z => normAr(z.ar) === normAr(name));
+    const center = zone ? { lat: zone.lat, lon: zone.lon, name: zone.ar + " (تقريبي)", exact: false } : null;
+    // رقم القطاع (إن وُجد) أدق؛ وبدونه نستخدم مركز المنطقة نفسها
+    const geo = knownExactPlace(q) || (m[2] ? curatedSectorMatch(q) : null) || gazetteerMatch(q, false)
+      || (m[1] ? null : center) || knownAreaFallback(q) || center || curatedSectorMatch(q);
+    if (geo) return { geo, match: m[0] };
+  }
+  // "شرق 9" / "غرب ثمانية" بدون اسم المنطقة
+  const sec = t.match(/(?<![ء-ي])[وف]?ب?(?:ال)?(شرق|غرب)\s+(\d{1,3})(?!\d)/);
+  const geo = sec ? curatedSectorMatch(sec[1] + " " + sec[2]) : null;
+  return geo ? { geo, match: sec[0] } : null;
+}
+// هل الرسالة مجرد تحديد موقع (بدون أي طلب أو حالة ثانية)؟
+function onlyLocation(text, match) {
+  const rest = normAr(normalizeDigits(text)).replace(/[.,،!]/g, " ").replace(/\s+/g, " ").replace(match.trim(), " ")
+    .replace(/(?<![ء-يa-z'])(?:انا|احنا|نحن|موقعي|مكاني|هو|موجودين|موجود|واقفين|واقف|ساكن|حاليا|الحين|الان|في|داخل|عند|قرب|جنب|منطقه|مدينه|اماره|حي|وصلت|i am|i'm|im|in|at|near|city)(?![ء-يa-z'])/g, " ");
+  return !rest.trim();
+}
+// يقص الكلام اللي بعد اسم المكان ("الورقاء وابي ورشة" ← "الورقاء")
+const cutRequest = p => p.split(/\s+(?=و?(?:ابي|أبي|ابغى|أبغى|ابغي|ابا|أبا|اريد|أريد|احتاج|أحتاج|محتاج|عندي|سيارتي|ممكن|and|i need)(?![ء-ي\w]))/i)[0].trim();
 
 app.post("/api/assist", limit, async (req, res) => {
   const { message, latitude, longitude, lang, history } = req.body || {};
@@ -671,8 +735,12 @@ app.post("/api/assist", limit, async (req, res) => {
   const SELF_PLACE = /^(?:موقعي|مكاني|موقعنا|مكانا|عندي|هنا|my (?:current )?location|my place|me|here)(?![؀-ۿ\w])/i;
   const selfRef = !!(locMatch && SELF_PLACE.test(locMatch[1].trim()));
   if (selfRef) locMatch = null;
+  // اسم منطقة معروفة في أي مكان بالجملة له الأولوية؛ غير المعروفة تمر على الطريقة السابقة
+  const found = findPlaceInText(text, kind);
+  if (found) locMatch = [found.match, found.match.trim()];
+  const pureLocation = found ? onlyLocation(text, found.match) : true;
   if (locMatch) {
-    const geo = await geocodeText(locMatch[1].trim(), L, hasLoc ? { lat: la0, lon: lo0 } : savedPlace);
+    const geo = found ? found.geo : await geocodeText(cutRequest(locMatch[1].trim()), L, hasLoc ? { lat: la0, lon: lo0 } : savedPlace);
     if (geo) {
       la = geo.lat; lo = geo.lon; hasLoc = true; mentionedPlace = geo.name;
       approxPlace = geo.exact === false; // طابقنا اسمًا مبسّطًا (بعد حذف رقم قطاع/اتجاه) مو النص بالضبط
@@ -691,6 +759,8 @@ app.post("/api/assist", limit, async (req, res) => {
     : placeResolved
       ? (kind
         ? `The user named a specific place in their message; you searched near it ("${mentionedPlace}") instead of their GPS — mention briefly that you searched near that place.`
+        : !pureLocation
+        ? `The user mentioned a place (\"${mentionedPlace}\") and the app saved it for later searches. Answer what they actually asked or described first (safety comes first); do not ask where they are again.`
         : `The user just told you where they are ("${mentionedPlace}") and the app saved it for the next searches. Confirm that in one short warm sentence and ask what they need. Do not list any places yet.`)
       : "";
   const specLine = spec ? `SPECIALTY MODE: the user asked for a shop with this specialty: "${spec}" (electrical = car electrical, ac = car A/C, body = bodywork and paint, glass, battery, accessories = accessories/decoration/tint/upholstery). "Nearby results" are already filtered to that specialty, nearest first, whatever kind of shop it is. If the list is empty say plainly that no shop with that specialty was found in range and suggest asking for "أقرب ورشة" for general garages — never invent one.` : "";
