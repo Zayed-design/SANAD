@@ -76,9 +76,27 @@ console.log(`[recovery] تم تحميل ${RECOVERY.providers.length} مزوّد 
 // كلمات الريكفري المحددة فقط (ريكفري/ونش/سطحة/winch...) — "سحب" و"tow" العامة تبقى للورش كما كانت
 const RECOVERY_RE = /(?<![؀-ۿ])(?:ال|لل|ب|ل)?(?:[ريد]ي?كس?فر[يى]|ريكوفري|ونش|وينش|سطح[ةه])(?![؀-ۿ])|\bwinch\b|flat ?bed|tow ?truck|recovery\s+(?:truck|vehicle|service)|(?:nearest|closest)\s+recovery(?!\s+position)/i;
 
+// طلب تخصص معيّن (كهرباء سيارات، تكييف، سمكرة، زجاج، بطاريات، زينة/إكسسوارات): نلتقطه من نص المستخدم
+// ونفلتر النتائج على شارة التخصص بدل ما نعرض كل ورش التصليح. قيّدنا كلمة "كهرباء" بسياق السيارة عشان "انقطعت الكهرباء" ما تفتح بحث ورش.
+const SPEC_REQ = [
+  ["electrical", /كهرب\S*\s*(?:ال)?سيار|(?:ال)?سيار\S*\s*كهرب|(?:محل|ورش[ةه]|مركز)\s*(?:ال)?كهرب|كهربائي\s*سيار|(?:auto|car|automotive|vehicle)\s*electric/i],
+  ["ac", /مكيف\S*\s*(?:ال)?سيار|تكييف\s*(?:ال)?سيار|(?:ال)?سيار\S*\s*(?:مكيف|تكييف)|(?:محل|ورش[ةه])\s*(?:مكيفات|تكييف)|(?:car|auto)\s*a\/?c\b|car\s*air\s*con/i],
+  ["body", /سمكر|دهان|صبغ\S*\s*(?:ال)?سيار|body\s*shop|paint\s*shop|\bdent\b/i],
+  ["glass", /زجاج\s*(?:ال)?سيار|(?:ال)?سيار\S*\s*زجاج|windshield|car\s*glass/i],
+  ["battery", /بطاري\S*\s*(?:ال)?سيار|(?:ال)?سيار\S*\s*بطاري|car\s*batter/i],
+  ["accessories", /زينة|زينه|[إا]كسسوار|تظليل|تنجيد|accessor|window\s*tint|upholster/i],
+];
+const SPEC_ANY = new RegExp(SPEC_REQ.map(([, r]) => r.source).join("|"), "i");
+function wantedSpecialty(text) {
+  const t = String(text || "");
+  const hit = SPEC_REQ.find(([, r]) => r.test(t));
+  return hit ? hit[0] : null;
+}
+
 const KINDS = [
   { test: RECOVERY_RE, recovery: true, fallback: "ريكفري" },
   { test: /ميكانيك|ورشة|تصليح السيارة|سحب|ونش|قطع غيار|خدمة سيارات|بنشر|تواير|اطار|إطار|تاير|مفشوش|مبنشر|مثقوب|(?<![\u0600-\u06FF])(?:ال|ب|ل)?كفر(?:ات|ي|ك|ه)?(?![\u0600-\u06FF])|تبديل زيت|تغيير زيت|مغسلة|غسيل سيارة|mechanic|garage|tow|tyre|tire|puncture|flat\s*ti|oil change|car wash/i, categories: ["service.vehicle.repair"], fallback: "ورشة سيارات", curated: CURATED_WORKSHOPS },
+  { test: SPEC_ANY, categories: ["service.vehicle.repair"], fallback: "ورشة سيارات", curated: CURATED_WORKSHOPS },
   { test: /مستشفى|عيادة|مركز صحي|hospital|clinic/i, categories: ["healthcare.hospital", "healthcare.clinic_or_praxis"], fallback: "منشأة صحية" },
 ];
 
@@ -222,8 +240,8 @@ async function geoapifyOnce(categories, lat, lon, radius) {
   return Array.isArray(data.features) ? data.features : [];
 }
 
-async function nearby(kind, lat, lon, want = "repair") {
-  const key = kind.fallback + ":" + want + ":" + lat.toFixed(2) + ":" + lon.toFixed(2);
+async function nearby(kind, lat, lon, want = "repair", spec = null) {
+  const key = kind.fallback + ":" + want + ":" + (spec || "") + ":" + lat.toFixed(2) + ":" + lon.toFixed(2);
   const cached = nearbyCache.get(key);
   if (cached && Date.now() - cached.t < NEARBY_TTL) return cached.v;
 
@@ -278,10 +296,14 @@ async function nearby(kind, lat, lon, want = "repair") {
 
     // القائمة اليدوية تغطي الإمارات السبع: نوسّع نطاقها تدريجيًا (حتى 250 كم) لين نلقى 3 ورش على الأقل،
     // بحيث أي موقع داخل الدولة (دبي، الشارقة، عجمان، أم القيوين، رأس الخيمة، الفجيرة، أبوظبي) يرجّع نتائج
+    // لو طُلب تخصص (كهرباء/تكييف/زينة...) نطابق شارة التخصص بغض النظر عن نوع المحل، وإلا نطابق نوع الخدمة
+    const matches = x => spec ? specialtiesOf(x.name, x.specialty).includes(spec) : x.service === want;
     let curatedRadius = 0;
     for (const r of [7000, 20000, 40000, 80000, 150000, 250000]) {
-      if (fromCurated.filter(x => x.service === want && x.m <= r).length >= 3) { curatedRadius = r; break; }
+      if (fromCurated.filter(x => matches(x) && x.m <= r).length >= 3) { curatedRadius = r; break; }
     }
+    // التخصصات قليلة العدد: لو ما وصلنا 3 نتائج ولكن فيه واحدة على الأقل ضمن 250 كم نوسّع النطاق بدل ما نرجّع قائمة فاضية
+    if (!curatedRadius && fromCurated.some(x => matches(x) && x.m <= 250000)) curatedRadius = 250000;
     const maxRadius = Math.max(usedRadius, curatedRadius);
 
     // نمنع تكرار نفس الورشة إذا طلعت من القائمة اليدوية ومن Geoapify (نفس الموقع تقريبًا + اسم/رقم متشابه)،
@@ -306,7 +328,7 @@ async function nearby(kind, lat, lon, want = "repair") {
     // نعرض فقط النوع المطلوب: افتراضيًا ورش التصليح الحقيقية بترتيب الأقرب. محلات البنشر/الزيوت/الغسيل ما تظهر
     // إلا إذا طلبها المستخدم صراحة (وقتها تكون هي المطلوبة بدل ورش التصليح)
     const out = kept
-      .filter(x => x.service === want)
+      .filter(matches)
       .sort((a, b) => a.m - b.m)
       .slice(0, 6)
       .map(({ m, service, specialty, ...s }, i) => {
@@ -580,6 +602,39 @@ async function askGemini(args, label) {
   throw lastErr;
 }
 
+// عبارات تحديد الموقع بدون طلب خدمة ("أنا في الشعبية"، "موقعي الشعبية") — نحفظ الموقع للطلبات الجاية
+const PLACE_STOP = /مساعد|حاج|احتاج|أحتاج|محتاج|مصاب|جريح|سيار|حادث|حريق|عطل|اسعاف|إسعاف|طوارئ|مشكل|بخير|تمام|help|need|accident|fire|emergency|fine/i;
+function placeStatement(text, askedLocation) {
+  const t = String(text || "").trim();
+  const a = t.match(/(?:موقعي|مكاني)\s*(?:هو|الحين|حاليا|حالياً)?\s*(?:في|عند|قرب)?\s*([^\n.,،؟!]{2,40})$/i);
+  const b = t.match(/(?:أنا|انا|نحن|احنا|موجود(?:ين)?|واقف(?:ين)?|عالق(?:ين)?|وصلت)\s*(?:حاليا|حالياً|الحين|الآن|الان)?\s*(?:في|عند|قرب|بالقرب من|بمنطقة|منطقة|ب(?=ال))\s*([^\n.,،؟!]{2,40})$/i);
+  const c = /^(?:i am|i'm|im)\s+(?:in|at|near)\s+([^\n.,?!]{2,40})$/i.exec(t);
+  let m = a || b || c;
+  // رد قصير على سؤال "وين موقعك؟": الرسالة كلها اسم المكان
+  if (!m && askedLocation && t.split(/\s+/).length <= 3 && !/[?؟]/.test(t)) m = [t, t];
+  if (!m) return null;
+  const place = m[1].trim();
+  if (!place || place.split(/\s+/).length > 4 || PLACE_STOP.test(place)) return null;
+  return [m[0], place];
+}
+
+// اسم منطقة/مدينة/إمارة مكتوب لوحده ("الشامخة"، "بني ياس شرق"، "دبي"، "إمارة الشارقة"، "شرق 9"): نتعرف عليه محليًا فقط
+// (بدون خرائط خارجية) وبشرط ما يكون معه كلام ثاني، عشان رسالة طوارئ مثل "حريق في الشامخة" ما تنحسب تحديد موقع بس.
+const BARE_FILLER = /(?:^|\s)(?:مدينة|مدينه|منطقة|منطقه|امارة|إمارة|emirate|city|area|of|the)(?=\s|$)/gi;
+function bareLocalPlace(text) {
+  const t = String(text || "").trim();
+  if (!t || t.length > 40 || t.split(/\s+/).length > 4 || /[?؟]/.test(t)) return null;
+  const core = t.replace(BARE_FILLER, " ").replace(/\s+/g, " ").trim();
+  if (!core) return null;
+  if (knownExactPlace(core) || curatedSectorMatch(core) || gazetteerMatch(core, true)) return [t, t];
+  for (const a of KNOWN_AREAS) {
+    if (!a.test.test(core)) continue;
+    const rest = core.replace(a.test, " ").replace(/(?:^|\s)(?:شرق|غرب|شمال|جنوب|east|west|north|south|\d+|[٠-٩]+)(?=\s|$)/gi, " ").replace(/\s+/g, " ").trim();
+    if (!rest) return [t, t];
+  }
+  return null;
+}
+
 app.post("/api/assist", limit, async (req, res) => {
   const { message, latitude, longitude, lang, history } = req.body || {};
   const L = lang === "en" ? "en" : "ar";
@@ -602,25 +657,45 @@ app.post("/api/assist", limit, async (req, res) => {
   let la = la0, lo = lo0, mentionedPlace = null, approxPlace = false;
 
   const kind = KINDS.find(k => k.test.test(text));
-  // إذا ذكر المستخدم مكانًا داخل رسالته (مثل "قريب من X")، نحاول تحويله لإحداثيات ونستخدمه بدل الـ GPS
-  let locMatch = kind ? (text.match(LOCATION_MENTION) || text.match(NEAREST_FROM_MENTION)) : null;
-  let geocodeFailed = false;
+  const spec = kind && kind.curated ? wantedSpecialty(text) : null;
+  // الموقع المحفوظ من رسالة سابقة بنفس المحادثة (يرسله المتصفح)
+  const sp = req.body?.savedPlace;
+  const savedPlace = sp && Number.isFinite(Number(sp.lat)) && Number.isFinite(Number(sp.lon))
+    ? { lat: Number(sp.lat), lon: Number(sp.lon), name: String(sp.name || "").slice(0, 120) } : null;
+  const lastModel = [...safeHistory].reverse().find(h => h.role === "model");
+  const askedLocation = !!lastModel && /موقع|مكانك|منطقتك|وين|أين|location|where/i.test(lastModel.parts[0].text);
+  // إذا ذكر المستخدم مكانًا داخل رسالته (مثل "قريب من X" أو "أنا في X")، نحاول تحويله لإحداثيات ونستخدمه بدل الـ GPS
+  let locMatch = (kind ? (text.match(LOCATION_MENTION) || text.match(NEAREST_FROM_MENTION)) : null) || placeStatement(text, askedLocation) || (!kind ? bareLocalPlace(text) : null);
+  let geocodeFailed = false, placeResolved = null, usedSaved = false;
   // "أقرب X من موقعي/مكاني" تعني GPS المستخدم نفسه وليست اسم مكان نبحث عنه بالخريطة
   const SELF_PLACE = /^(?:موقعي|مكاني|موقعنا|مكانا|عندي|هنا|my (?:current )?location|my place|me|here)(?![؀-ۿ\w])/i;
-  if (locMatch && SELF_PLACE.test(locMatch[1].trim())) locMatch = null;
+  const selfRef = !!(locMatch && SELF_PLACE.test(locMatch[1].trim()));
+  if (selfRef) locMatch = null;
   if (locMatch) {
-    const geo = await geocodeText(locMatch[1].trim(), L, hasLoc ? { lat: la0, lon: lo0 } : null);
+    const geo = await geocodeText(locMatch[1].trim(), L, hasLoc ? { lat: la0, lon: lo0 } : savedPlace);
     if (geo) {
       la = geo.lat; lo = geo.lon; hasLoc = true; mentionedPlace = geo.name;
       approxPlace = geo.exact === false; // طابقنا اسمًا مبسّطًا (بعد حذف رقم قطاع/اتجاه) مو النص بالضبط
+      placeResolved = { lat: la, lon: lo, name: String(geo.name || locMatch[1]).slice(0, 120) }; // يحفظه المتصفح للطلبات الجاية
     }
     // فشل تحديد المكان المذكور: لا نستخدم موقع الجهاز/الشبكة التقريبي بصمت لأنه غالبًا
     // بعيد جدًا عن المكان الحقيقي المقصود، ونخلي الذكاء الاصطناعي يوضح ذلك للمستخدم صراحة
     else { geocodeFailed = true; hasLoc = false; }
+  } else if (savedPlace && !selfRef) {
+    // ما ذكر مكانًا جديدًا: نستخدم المكان اللي قاله سابقًا (أقوى من GPS لأنه صرّح به بنفسه؛ ضغط "موقعي" يمسحه)
+    la = savedPlace.lat; lo = savedPlace.lon; hasLoc = true; mentionedPlace = savedPlace.name; usedSaved = true;
   }
-  const services = kind && hasLoc && !geocodeFailed ? (kind.recovery ? nearbyRecovery(la, lo, L) : await nearby(kind, la, lo, wantedService(text))) : [];
+  const services = kind && hasLoc && !geocodeFailed ? (kind.recovery ? nearbyRecovery(la, lo, L) : await nearby(kind, la, lo, wantedService(text), spec)) : [];
+  const placeLine = usedSaved
+    ? (kind ? `The search used the area the user told you earlier in this conversation ("${mentionedPlace}"), not their GPS — mention that briefly, and say they can name another place or press "My location" to change it.` : "")
+    : placeResolved
+      ? (kind
+        ? `The user named a specific place in their message; you searched near it ("${mentionedPlace}") instead of their GPS — mention briefly that you searched near that place.`
+        : `The user just told you where they are ("${mentionedPlace}") and the app saved it for the next searches. Confirm that in one short warm sentence and ask what they need. Do not list any places yet.`)
+      : "";
+  const specLine = spec ? `SPECIALTY MODE: the user asked for a shop with this specialty: "${spec}" (electrical = car electrical, ac = car A/C, body = bodywork and paint, glass, battery, accessories = accessories/decoration/tint/upholstery). "Nearby results" are already filtered to that specialty, nearest first, whatever kind of shop it is. If the list is empty say plainly that no shop with that specialty was found in range and suggest asking for "أقرب ورشة" for general garages — never invent one.` : "";
 
-  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services });
+  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services, place: placeResolved });
 
   const systemInstruction = `You are "Sanad" (سند), a safety and services assistant in the UAE.
 SCOPE: only emergencies, first aid, safety guidance (fire, accidents, disasters), car breakdowns and roadside help, and finding nearby services (hospitals, clinics, garages).
@@ -636,7 +711,8 @@ TRIAGE (do this silently before every reply that describes a situation): list ev
 INJURED PERSON: if the user says someone is injured/hurt/wounded/bleeding (مصاب، جريح، مجروح)، treat it as a first-aid emergency immediately: tell them to call 998 right away if it is serious (unconscious, not breathing, heavy bleeding, severe pain, crash), then give 4-6 short numbered first-aid steps written as "1. ...", "2. ..." (the app turns numbered lines into a step-by-step card and shows first-aid videos automatically, so do not mention links or videos). Cover: safe scene, do not move the person unless in direct danger, check consciousness and breathing, stop bleeding with direct pressure, keep warm, stay with them. Ask at most ONE short question at the end (what kind of injury) so you can refine the steps. If a car or service problem is mentioned together with the injured person, handle the person first and the vehicle after.
 FLAT TYRE (تاير/كفر/إطار مفشوش، فاضي، مثقوب، flat tyre): rank safety first (do not keep driving on it; stop in a safe place away from traffic with hazard lights on; on a highway everybody stands behind the barrier). Then the practical fix: if they have a spare and a safe spot they can change it themselves, otherwise the nearest puncture/tyre shop (بنشر) from "Nearby results" is the priority recommendation, and if the road is dangerous or they cannot move the car, tell them to type "أقرب ريكفري" for a recovery truck. Give this ranking briefly, not as a long lecture.
 Coverage is all seven emirates of the UAE. If the closest result is more than about 30 km away, say so plainly (the distance field is real) and suggest calling roadside/emergency numbers if it is urgent — never present a far result as nearby.
-${mentionedPlace ? `The user named a specific place in their message; you searched near it ("${mentionedPlace}") instead of their GPS — mention briefly that you searched near that place.` : ""}
+${placeLine}
+${specLine}
 ${approxPlace ? `IMPORTANT: the exact sub-area/sector number the user typed could not be pinpointed, so you searched near the general area only ("${mentionedPlace}") rather than their precise sector — explicitly tell them this is an approximation of the general area, not their exact sector, so results may be a bit off.` : ""}
 ${geocodeFailed ? `The user named a specific place ("${locMatch[1].trim()}") in their message, but its exact location could NOT be determined. Do NOT use or mention any device/network location as a substitute — there are no reliable Nearby results for what they asked. Tell them clearly and briefly that you couldn't pinpoint that exact place, and ask them to either try a more specific/well-known area name, or use the "My location" button for their current position.` : ""}
 ${kind?.recovery ? `RECOVERY MODE: the user asked for a recovery/tow truck (ريكفري/ونش/سطحة), NOT a garage. "Nearby results" are recovery-truck phone numbers per coverage area (the "distance" field shows the covered area and its distance from the user — it is the area's center, not the driver's live position, so never claim the driver is that far). Present the "recommended" one first as the closest coverage area and mention its area name, then the others briefly. The entry with "allUAE": true is a general off-road/desert/hard-terrain rescue number for all emirates (sand recovery, hard-to-reach places) — mention it as the fallback, and if it is the ONLY entry, say plainly that no area-specific recovery number covers the user's current location and suggest it, plus Musanada 800 850 only if in Abu Dhabi. Add this practical tip once, briefly: if stuck somewhere hard to describe, send the Live Location via WhatsApp to the driver so he reaches you faster. Never invent a number, a price, or an arrival time.` : ""}
@@ -645,16 +721,16 @@ ${hasLoc ? `Search location used: ${la}, ${lo}` : "No GPS available."}
 Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
 
   // أسئلة عامة متكررة (بلا موقع/ورش ولا سياق محادثة): نرجّع الرد المخزّن إن وُجد
-  const cacheable = !kind && safeHistory.length === 0;
+  const cacheable = !kind && safeHistory.length === 0 && !locMatch;
   const ck = cacheable ? replyKey(text, L) : "";
   if (cacheable) {
     const hit = replyCache.get(ck);
-    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services });
+    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services, place: placeResolved });
   }
   // سقف عام: عند الزحام الشديد نرجّع رسالة لطيفة مع أرقام الطوارئ بدل ما نفشل بصمت (والورش تظهر لأنها ما تحتاج الذكاء الاصطناعي)
   if (++globalAiHits > GLOBAL_AI_PER_MIN) {
     const busy = { ar: "الخدمة مزدحمة حاليًا، حاول بعد دقيقة." , en: "The service is busy right now, please try again in a minute." };
-    return res.status(429).json({ reply: busy[L] + EMERGENCY_LINE[L], services });
+    return res.status(429).json({ reply: busy[L] + EMERGENCY_LINE[L], services, place: placeResolved });
   }
 
   try {
@@ -664,12 +740,12 @@ Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
       if (replyCache.size >= REPLY_MAX) replyCache.delete(replyCache.keys().next().value);
       replyCache.set(ck, { t: Date.now(), v: r.text });
     }
-    res.json({ reply: r.text || REFUSE[L], services });
+    res.json({ reply: r.text || REFUSE[L], services, place: placeResolved });
   } catch (e) {
     const msg = isQuota(e)
       ? { ar: "الخدمة مزدحمة حاليًا (تجاوز الحد المسموح من الطلبات)، حاول بعد دقيقة.", en: "The service is busy right now (rate limit reached), please try again in a minute." }
       : { ar: "تعذّر الاتصال بالذكاء الاصطناعي، حاول مرة أخرى.", en: "AI connection error, please try again." };
-    res.status(500).json({ reply: msg[L] + EMERGENCY_LINE[L], services });
+    res.status(500).json({ reply: msg[L] + EMERGENCY_LINE[L], services, place: placeResolved });
   }
 });
 

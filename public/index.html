@@ -262,7 +262,7 @@ const T = {
     discNote:'Sanad can sometimes get details wrong. This is general guidance, not a substitute for a qualified medical team in serious cases.'
   }
 };
-let cfg = { lang: 'ar', color: COLORS[0], read: false, theme: 'dark' }, gi = Math.floor(Math.random() * 8), coords = null, history = [];
+let cfg = { lang: 'ar', color: COLORS[0], read: false, theme: 'dark' }, gi = Math.floor(Math.random() * 8), coords = null, savedPlace = null, history = [];
 function pushHistory(role, text) { if (!text) return; history.push({ role, text }); if (history.length > 20) history = history.slice(-20); }
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('sanad') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('sanad', JSON.stringify(cfg)); } catch {} };
@@ -1054,12 +1054,17 @@ async function send(text) {
     }, 260);
     return;
   }
-  if (!coords && !namesPlace && needsPlace) await locate();
+  if (!coords && !savedPlace && !namesPlace && needsPlace) await locate();
   const el = add('', 'bot');
   el.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
   try {
-    const r = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, latitude: coords?.lat, longitude: coords?.lon, lang: cfg.lang, history: history.slice(0, -1) }) });
+    const r = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, latitude: coords?.lat, longitude: coords?.lon, savedPlace, lang: cfg.lang, history: history.slice(0, -1) }) });
     const d = await r.json();
+    // الخادم رجّع مكانًا ذكره المستخدم بنفسه: نحفظه للطلبات الجاية (أي مكان جديد يستبدل القديم)
+    if (d.place && Number.isFinite(d.place.lat) && Number.isFinite(d.place.lon)) {
+      savedPlace = d.place;
+      setLoc('ok', (cfg.lang === 'ar' ? 'الموقع المحفوظ: ' : 'Saved place: ') + String(d.place.name || '').slice(0, 50));
+    }
     playReceive(); await fillBot(el, d.reply || '…', d.services, text);
     pushHistory('model', d.reply || '');
   } catch { await fillBot(el, t('down')); }
@@ -1069,6 +1074,7 @@ $('#f').onsubmit = e => { e.preventDefault(); send(); };
 // ---- تحديد الموقع ----
 function setLoc(cls, m) { locEl.className = cls; locEl.textContent = m; $('#locBtn').classList.toggle('on', cls === 'ok'); }
 function got(lat, lon, acc, approx) {
+  savedPlace = null; // تحديد الموقع (GPS أو يدويًا) يلغي أي مكان قاله المستخدم بالدردشة
   coords = { lat: +lat.toFixed(6), lon: +lon.toFixed(6) };
   const far = approx || acc > 3000;
   setLoc(approx ? 'warn' : far ? 'warn' : 'ok', approx ? t('approx') : far ? t('lowacc').replace('{n}', Math.round(acc / 1000)) : t('ok').replace('{n}', Math.round(acc)));
