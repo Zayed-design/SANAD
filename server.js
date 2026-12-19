@@ -235,6 +235,20 @@ function nearestRecoveryHint(lat, lon, L) {
   } catch { return null; }
 }
 
+// تلميح الورشة: يُرفق مع نتائج الريكفري (من القائمة المحلية فقط عشان ما يتأخر الرد) ليظهر أقرب ورشة تحت الريكفري
+function nearestWorkshopHint(lat, lon, L) {
+  try {
+    let best = null;
+    for (const w of CURATED_WORKSHOPS) {
+      if (!Number.isFinite(w.lat) || !Number.isFinite(w.lon)) continue;
+      const m = meters(lat, lon, w.lat, w.lon);
+      if (!best || m < best.m) best = { w, m };
+    }
+    if (!best || best.m > 30000) return null;
+    return { name: best.w.name, phone: best.w.phone || "", lat: best.w.lat, lon: best.w.lon, distance: (best.m / 1000).toFixed(1) + " km" };
+  } catch { return null; }
+}
+
 // كاش قصير لنتائج Overpass لتفادي إعادة الاستعلام البطيء لنفس المنطقة
 const nearbyCache = new Map();
 const NEARBY_TTL = 5 * 60 * 1000;
@@ -773,6 +787,7 @@ app.post("/api/assist", limit, async (req, res) => {
   }
   const services = kind && hasLoc && !geocodeFailed ? (kind.recovery ? nearbyRecovery(la, lo, L) : await nearby(kind, la, lo, wantedService(text), spec)) : [];
   const recoveryHint = kind && kind.curated && hasLoc && !geocodeFailed && services.length ? nearestRecoveryHint(la, lo, L) : null;
+  const workshopHint = kind && kind.recovery && hasLoc && !geocodeFailed && services.length ? nearestWorkshopHint(la, lo, L) : null;
   const placeLine = usedSaved
     ? (kind ? `The search used the area the user told you earlier in this conversation ("${mentionedPlace}"), not their GPS — mention that briefly, and say they can name another place or press "My location" to change it.` : "")
     : placeResolved
@@ -784,7 +799,7 @@ app.post("/api/assist", limit, async (req, res) => {
       : "";
   const specLine = spec ? `SPECIALTY MODE: the user asked for a shop with this specialty: "${spec}" (electrical = car electrical, ac = car A/C, body = bodywork and paint, glass, battery, accessories = accessories/decoration/tint/upholstery). "Nearby results" are already filtered to that specialty, nearest first, whatever kind of shop it is. If the list is empty say plainly that no shop with that specialty was found in range and suggest asking for "أقرب ورشة" for general garages — never invent one.` : "";
 
-  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services, recoveryHint, place: placeResolved });
+  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services, recoveryHint, workshopHint, place: placeResolved });
 
   const systemInstruction = `You are "Sanad" (سند), a safety and services assistant in the UAE.
 SCOPE: only emergencies, first aid, safety guidance (fire, accidents, disasters), car breakdowns and roadside help, and finding nearby services (hospitals, clinics, garages).
@@ -816,7 +831,7 @@ Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
   const ck = cacheable ? replyKey(text, L) : "";
   if (cacheable) {
     const hit = replyCache.get(ck);
-    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services, recoveryHint, place: placeResolved });
+    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services, recoveryHint, workshopHint, place: placeResolved });
   }
   // سقف عام: عند الزحام الشديد نرجّع رسالة لطيفة مع أرقام الطوارئ بدل ما نفشل بصمت (والورش تظهر لأنها ما تحتاج الذكاء الاصطناعي)
   if (++globalAiHits > GLOBAL_AI_PER_MIN) {
@@ -831,7 +846,7 @@ Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
       if (replyCache.size >= REPLY_MAX) replyCache.delete(replyCache.keys().next().value);
       replyCache.set(ck, { t: Date.now(), v: r.text });
     }
-    res.json({ reply: cleanMd(r.text) || REFUSE[L], services, recoveryHint, place: placeResolved });
+    res.json({ reply: cleanMd(r.text) || REFUSE[L], services, recoveryHint, workshopHint, place: placeResolved });
   } catch (e) {
     const msg = isQuota(e)
       ? { ar: "الخدمة مزدحمة حاليًا (تجاوز الحد المسموح من الطلبات)، حاول بعد دقيقة.", en: "The service is busy right now (rate limit reached), please try again in a minute." }
