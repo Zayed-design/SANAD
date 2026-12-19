@@ -111,6 +111,23 @@ html[dir="rtl"] .stepbtn.next svg{transform:scaleX(-1)}
 .svc-chip svg{width:13px;height:13px;flex:none}
 .svc-sep{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--mu);font-size:12px;font-weight:600;white-space:normal}
 .svc-sep::before,.svc-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.svc.rc{position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--g) 7%,var(--s1)),var(--s1) 60%)}
+.svc.rc::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--g);opacity:.55}
+.svc.rc.rec::before{opacity:1}
+.svc.rc .svc-top{align-items:center}
+.rc-ico{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;color:var(--g);background:color-mix(in srgb,var(--g) 12%,transparent);border:1px solid color-mix(in srgb,var(--g) 30%,transparent)}
+.rc-ico svg{width:22px;height:22px}
+.svc.rc .rc-main{display:flex;align-items:center;gap:12px;min-width:0}
+.svc.rc .rc-main>div{min-width:0}
+.rc-cover{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;color:var(--tx);background:var(--s2);border:1px solid var(--line)}
+.rc-cover svg{width:12px;height:12px;color:var(--g);flex:none}
+.svc.rc.all{border-style:dashed;background:var(--s1)}
+.svc.rc.all::before{display:none}
+.svc.rc.all .rc-ico{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-color:color-mix(in srgb,var(--warn) 32%,transparent)}
+.svc-btn.wa{background:transparent;color:var(--g);border-color:color-mix(in srgb,var(--g) 55%,transparent)}
+.svc-btn.wa:hover{background:color-mix(in srgb,var(--g) 12%,transparent)}
+.rc-note{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.7;color:var(--mu);background:var(--s2);border:1px solid var(--line);white-space:normal}
+.rc-note svg{width:15px;height:15px;flex:none;margin-top:3px;color:var(--g)}
 form.c{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin:8px 0 16px;padding:8px;border-radius:99px;background:var(--s2);border:1px solid var(--line)}
 form.c:focus-within{border-color:var(--g)}
 #inp{flex:1;min-width:0;background:none;border:0;outline:0;padding:10px 14px;font-size:16px}
@@ -247,7 +264,7 @@ const T = {
     denied:'تم رفض إذن الموقع. اضغط أيقونة القفل بجانب العنوان واسمح بالموقع، أو اكتب منطقتك يدويًا.', failed:'تعذّر تحديد الموقع. اكتب منطقتك يدويًا من زر «موقعي».', notfound:'لم أجد هذا المكان. جرّب اسمًا آخر.', manualOk:'الموقع: ',
     nomic:'المتصفح لا يدعم تسجيل الصوت.', micDenied:'اسمح للمتصفح باستخدام الميكروفون.', nospeech:'لم أسمع كلامًا واضحًا. حاول مرة أخرى.', micFail:'تعذّر تحويل الصوت. تحقق من الاتصال وحاول مرة أخرى.',
     nots:'المتصفح لا يدعم قراءة النص.', call:'اتصال', dir:'الاتجاهات', down:'تعذّر الاتصال بالخادم. في الطوارئ اتصل بـ 999.', speak:'قراءة الرد',
-    copy:'نسخ', copied:'تم النسخ', step:'الخطوة', of:'من', nextStep:'الخطوة التالية', prevStep:'الخطوة السابقة', doneStep:'انتهت الخطوات', quickT:'دليل سريع', nearest:'الأقرب', web:'الموقع', sp_electrical:'كهرباء السيارات', sp_ac:'تكييف ومكيفات', sp_body:'سمكرة ودهان', sp_mechanic:'ميكانيك وصيانة', sp_glass:'زجاج', sp_battery:'بطاريات', sp_accessories:'زينة وإكسسوارات', sp_tow:'سحب ونقل', sp_general:'صيانة عامة', notRepair:'ليست ورشة تصليح', sv_tires:'بنشر وإطارات', sv_oil:'تبديل زيت', sv_wash:'غسيل وتنظيف', otherSvc:'خدمات أخرى قريبة (ليست ورش تصليح)',
+    copy:'نسخ', copied:'تم النسخ', step:'الخطوة', of:'من', nextStep:'الخطوة التالية', prevStep:'الخطوة السابقة', doneStep:'انتهت الخطوات', quickT:'دليل سريع', nearest:'الأقرب', web:'الموقع', wa:'واتساب', cov:'تغطية', allUAE:'كافة الإمارات', waMsg:'مرحبًا، أحتاج ريكفري (ونش). موقعي:', waMsg0:'مرحبًا، أحتاج ريكفري (ونش). أرسل لك موقعي الآن.', rcNote:'لو الموقع صعب توصفه، أرسل الموقع المباشر (Live Location) عبر واتساب للسائق عشان يوصلك أسرع.', sp_electrical:'كهرباء السيارات', sp_ac:'تكييف ومكيفات', sp_body:'سمكرة ودهان', sp_mechanic:'ميكانيك وصيانة', sp_glass:'زجاج', sp_battery:'بطاريات', sp_accessories:'زينة وإكسسوارات', sp_tow:'سحب ونقل', sp_general:'صيانة عامة', notRepair:'ليست ورشة تصليح', sv_tires:'بنشر وإطارات', sv_oil:'تبديل زيت', sv_wash:'غسيل وتنظيف', otherSvc:'خدمات أخرى قريبة (ليست ورش تصليح)',
     discNote:'قد يخطئ الموقع أحيانًا في تفاصيل الحالة. هذه إرشادات عامة ولا تغني عن فريق طبي مختص في الحالات الجدّية.'
   },
   en: {
@@ -263,7 +280,7 @@ const T = {
     denied:'Location permission was denied. Click the lock icon next to the address, allow location, or enter your area manually.', failed:'Could not find your location. Enter your area manually from "My location".', notfound:'Place not found. Try another name.', manualOk:'Location: ',
     nomic:'This browser cannot record audio.', micDenied:'Allow the browser to use the microphone.', nospeech:'I did not hear clear speech. Try again.', micFail:'Could not convert the audio. Check your connection and try again.',
     nots:'This browser does not support reading text aloud.', call:'Call', dir:'Directions', down:'Cannot reach the server. In an emergency call 999.', speak:'Read reply',
-    copy:'Copy', copied:'Copied', step:'Step', of:'of', nextStep:'Next step', prevStep:'Previous step', doneStep:'All steps done', quickT:'Quick guide', nearest:'Nearest', web:'Website', sp_electrical:'Auto electrical', sp_ac:'A/C & cooling', sp_body:'Body & paint', sp_mechanic:'Mechanic & service', sp_glass:'Glass', sp_battery:'Batteries', sp_accessories:'Accessories', sp_tow:'Towing', sp_general:'General service', notRepair:'Not a repair garage', sv_tires:'Tyres & puncture', sv_oil:'Oil change', sv_wash:'Car wash', otherSvc:'Other nearby services (not repair garages)',
+    copy:'Copy', copied:'Copied', step:'Step', of:'of', nextStep:'Next step', prevStep:'Previous step', doneStep:'All steps done', quickT:'Quick guide', nearest:'Nearest', web:'Website', wa:'WhatsApp', cov:'Coverage', allUAE:'All UAE', waMsg:'Hello, I need a recovery truck. My location:', waMsg0:'Hello, I need a recovery truck. Sending you my location now.', rcNote:'If your spot is hard to describe, send your Live Location on WhatsApp to the driver so he reaches you faster.', sp_electrical:'Auto electrical', sp_ac:'A/C & cooling', sp_body:'Body & paint', sp_mechanic:'Mechanic & service', sp_glass:'Glass', sp_battery:'Batteries', sp_accessories:'Accessories', sp_tow:'Towing', sp_general:'General service', notRepair:'Not a repair garage', sv_tires:'Tyres & puncture', sv_oil:'Oil change', sv_wash:'Car wash', otherSvc:'Other nearby services (not repair garages)',
     discNote:'Sanad can sometimes get details wrong. This is general guidance, not a substitute for a qualified medical team in serious cases.'
   }
 };
@@ -1500,6 +1517,8 @@ const CALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const STAR_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01z"/></svg>';
 const WEB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+const WA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 9.5c.3 2 2.5 4.2 4.8 4.8l1.3-1.2-1.8-1-.8.6c-.9-.4-1.6-1.1-2-2l.6-.8-1-1.8z"/></svg>';
+const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const SP_ICONS = {
   electrical: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   ac: '<line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>',
@@ -1525,7 +1544,7 @@ async function fillBot(el, reply, services = [], question = '') {
       sepShown = true;
       const sp = document.createElement('div'); sp.className = 'svc-sep'; sp.innerHTML = '<span>' + t('otherSvc') + '</span>'; el.appendChild(sp);
     }
-    const d = document.createElement('div'); d.className = 'svc' + (s.recommended ? ' rec' : '') + (nonRepair ? ' other' : ''); d.style.setProperty('--i', idx);
+    const d = document.createElement('div'); d.className = 'svc' + (s.recommended ? ' rec' : '') + (nonRepair ? ' other' : '') + (s.recovery ? ' rc' : '') + (s.allUAE ? ' all' : ''); d.style.setProperty('--i', idx);
     const top = document.createElement('div'); top.className = 'svc-top';
     const info = document.createElement('div'); info.textContent = s.name;
     if (s.recommended) { const b = document.createElement('span'); b.className = 'svc-badge'; b.textContent = t('nearest'); info.appendChild(b); }
@@ -1536,7 +1555,16 @@ async function fillBot(el, reply, services = [], question = '') {
       info.appendChild(chips);
     }
     if (nonRepair) { const tg = document.createElement('span'); tg.className = 'svc-tag'; tg.innerHTML = INFO_ICON + '<span>' + (t('sv_' + s.service) || '') + ' · ' + t('notRepair') + '</span>'; info.appendChild(tg); }
-    top.appendChild(info);
+    if (s.recovery && s.distance) {
+      const cv = document.createElement('span'); cv.className = 'rc-cover'; cv.innerHTML = PIN_ICON + '<span></span>';
+      cv.lastChild.textContent = s.allUAE ? t('allUAE') : t('cov') + ': ' + s.distance; info.appendChild(cv);
+      const sm0 = info.querySelector(':scope > small'); if (sm0) sm0.remove();
+    }
+    if (s.recovery) {
+      const wrap = document.createElement('div'); wrap.className = 'rc-main';
+      const ic = document.createElement('div'); ic.className = 'rc-ico'; ic.innerHTML = spIcon('tow');
+      wrap.append(ic, info); top.appendChild(wrap);
+    } else top.appendChild(info);
     if (s.rating || s.hours) {
       const meta = document.createElement('div'); meta.className = 'svc-meta';
       if (s.rating) { const r = document.createElement('span'); r.className = 'svc-rating'; r.innerHTML = STAR_ICON + '<span>' + s.rating + '</span>'; meta.appendChild(r); }
@@ -1551,6 +1579,17 @@ async function fillBot(el, reply, services = [], question = '') {
       m.innerHTML = DIR_ICON + '<span>' + t('dir') + '</span>';
       m.href = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`; acts.appendChild(m);
     }
+    // واتساب للريكفري: يفتح محادثة مع السائق ومعها رابط موقعك (للأرقام المحمولة الإماراتية 05 فقط)
+    if (s.recovery && s.phone) {
+      const dg = s.phone.replace(/\D/g, ''); const mob = /^0?5\d{8}$/.test(dg) ? '971' + dg.replace(/^0/, '') : '';
+      if (mob) {
+        const here = savedPlace || coords;
+        const msg = here ? t('waMsg') + ' https://www.google.com/maps?q=' + here.lat + ',' + here.lon : t('waMsg0');
+        const w = document.createElement('a'); w.className = 'svc-btn wa'; w.target = '_blank'; w.rel = 'noopener noreferrer';
+        w.href = 'https://wa.me/' + mob + '?text=' + encodeURIComponent(msg);
+        w.innerHTML = WA_ICON + '<span>' + t('wa') + '</span>'; acts.appendChild(w);
+      }
+    }
     // زر الموقع الإلكتروني: يظهر فقط إذا توفر رابط صالح (http/https)
     if (s.website && /^https?:\/\//i.test(s.website)) {
       const w = document.createElement('a'); w.className = 'svc-btn web'; w.target = '_blank'; w.rel = 'noopener noreferrer'; w.href = s.website;
@@ -1558,6 +1597,9 @@ async function fillBot(el, reply, services = [], question = '') {
     }
     d.append(top, acts); el.appendChild(d);
   });
+  if (services.some(x => x.recovery)) {
+    const nt = document.createElement('div'); nt.className = 'rc-note'; nt.innerHTML = INFO_ICON + '<span></span>'; nt.lastChild.textContent = t('rcNote'); el.appendChild(nt);
+  }
   const sc = detectScenario(question);
   if (sc) attachVideo(el, sc);
   addActions(el, reply);
