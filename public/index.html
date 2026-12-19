@@ -135,6 +135,23 @@ html[dir="rtl"] .stepbtn.next svg{transform:scaleX(-1)}
 .rc-hint-top b{display:block;font-size:13.5px}
 .rc-hint-top small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .rc-hint .svc-actions .svc-btn{padding:8px 10px;font-size:13px}
+.rc-hint.tow{margin-top:10px;margin-bottom:4px;padding:14px 16px;gap:12px;border-color:var(--g);background:linear-gradient(135deg,color-mix(in srgb,var(--g) 16%,var(--s1)),var(--s1) 70%)}
+.rc-hint.tow .rc-hint-top{gap:14px}
+.rc-hint.tow .rc-ico{width:60px;height:60px;border-radius:17px;background:var(--g);color:#04140a;border:0}
+.rc-hint.tow .rc-ico svg{width:36px;height:36px;stroke-width:1.7}
+.rc-hint-txt{min-width:0}
+.rc-hint.tow .rc-hint-top b{font-size:12.5px;font-weight:600;color:var(--mu)}
+.rc-hint-area{display:block;margin-top:2px;font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-.2px}
+.rc-hint.tow .rc-hint-top small{font-size:12.5px}
+.rc-hint.tow .svc-actions .svc-btn{padding:11px 12px;font-size:14px}
+.rc-area{font-size:22px;line-height:1.3;font-weight:800}
+.rc-prov{margin-top:2px;font-size:12.5px;color:var(--mu);font-weight:500}
+.svc.rc .rc-ico{width:48px;height:48px;border-radius:14px}
+.svc.rc .rc-ico svg{width:28px;height:28px;stroke-width:1.8}
+.svc.rc.rec .rc-ico{background:var(--g);color:#04140a;border:0}
+header{position:sticky;top:0;z-index:30;background:var(--bg);transition:transform .28s ease,background-color .35s ease}
+header.hide{transform:translateY(-115%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){header{transition:none}}
 form.c{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;margin:8px 0 16px;padding:8px;border-radius:99px;background:var(--s2);border:1px solid var(--line)}
 form.c:focus-within{border-color:var(--g)}
 #inp{flex:1;min-width:0;background:none;border:0;outline:0;padding:10px 14px;font-size:16px}
@@ -271,7 +288,7 @@ const T = {
     denied:'تم رفض إذن الموقع. اضغط أيقونة القفل بجانب العنوان واسمح بالموقع، أو اكتب منطقتك يدويًا.', failed:'تعذّر تحديد الموقع. اكتب منطقتك يدويًا من زر «موقعي».', notfound:'لم أجد هذا المكان. جرّب اسمًا آخر.', manualOk:'الموقع: ',
     nomic:'المتصفح لا يدعم تسجيل الصوت.', micDenied:'اسمح للمتصفح باستخدام الميكروفون.', nospeech:'لم أسمع كلامًا واضحًا. حاول مرة أخرى.', micFail:'تعذّر تحويل الصوت. تحقق من الاتصال وحاول مرة أخرى.',
     nots:'المتصفح لا يدعم قراءة النص.', call:'اتصال', dir:'الاتجاهات', down:'تعذّر الاتصال بالخادم. في الطوارئ اتصل بـ 999.', speak:'قراءة الرد',
-    copy:'نسخ', copied:'تم النسخ', step:'الخطوة', of:'من', nextStep:'الخطوة التالية', prevStep:'الخطوة السابقة', doneStep:'انتهت الخطوات', quickT:'دليل سريع', nearest:'الأقرب', web:'الموقع', wsT:'تحتاج ورشة؟ أقرب ورشة:', allWs:'كل الورش', hintT:'تحتاج سحب أو ونش؟ أقرب ريكفري:', allRc:'كل الريكفري', wa:'واتساب', cov:'تغطية', allUAE:'كافة الإمارات', waMsg:'مرحبًا، أحتاج ريكفري (ونش). موقعي:', waMsg0:'مرحبًا، أحتاج ريكفري (ونش). أرسل لك موقعي الآن.', rcNote:'لو الموقع صعب توصفه، أرسل الموقع المباشر (Live Location) عبر واتساب للسائق عشان يوصلك أسرع.', sp_electrical:'كهرباء السيارات', sp_ac:'تكييف ومكيفات', sp_body:'سمكرة ودهان', sp_mechanic:'ميكانيك وصيانة', sp_glass:'زجاج', sp_battery:'بطاريات', sp_accessories:'زينة وإكسسوارات', sp_tow:'سحب ونقل', sp_general:'صيانة عامة', notRepair:'ليست ورشة تصليح', sv_tires:'بنشر وإطارات', sv_oil:'تبديل زيت', sv_wash:'غسيل وتنظيف', otherSvc:'خدمات أخرى قريبة (ليست ورش تصليح)',
+    copy:'نسخ', copied:'تم النسخ', step:'الخطوة', of:'من', nextStep:'الخطوة التالية', prevStep:'الخطوة السابقة', doneStep:'انتهت الخطوات', quickT:'دليل سريع', nearest:'الأقرب', web:'الموقع', wsT:'تحتاج ورشة؟ أقرب ورشة:', allWs:'كل الورش', hintT:'أقرب ونش لك', covC:'مركز التغطية', allRc:'كل الريكفري', wa:'واتساب', cov:'تغطية', allUAE:'كافة الإمارات', waMsg:'مرحبًا، أحتاج ريكفري (ونش). موقعي:', waMsg0:'مرحبًا، أحتاج ريكفري (ونش). أرسل لك موقعي الآن.', rcNote:'لو الموقع صعب توصفه، أرسل الموقع المباشر (Live Location) عبر واتساب للسائق عشان يوصلك أسرع.', sp_electrical:'كهرباء السيارات', sp_ac:'تكييف ومكيفات', sp_body:'سمكرة ودهان', sp_mechanic:'ميكانيك وصيانة', sp_glass:'زجاج', sp_battery:'بطاريات', sp_accessories:'زينة وإكسسوارات', sp_tow:'سحب ونقل', sp_general:'صيانة عامة', notRepair:'ليست ورشة تصليح', sv_tires:'بنشر وإطارات', sv_oil:'تبديل زيت', sv_wash:'غسيل وتنظيف', otherSvc:'خدمات أخرى قريبة (ليست ورش تصليح)',
     discNote:'قد يخطئ الموقع أحيانًا في تفاصيل الحالة. هذه إرشادات عامة ولا تغني عن فريق طبي مختص في الحالات الجدّية.'
   },
   en: {
@@ -287,7 +304,7 @@ const T = {
     denied:'Location permission was denied. Click the lock icon next to the address, allow location, or enter your area manually.', failed:'Could not find your location. Enter your area manually from "My location".', notfound:'Place not found. Try another name.', manualOk:'Location: ',
     nomic:'This browser cannot record audio.', micDenied:'Allow the browser to use the microphone.', nospeech:'I did not hear clear speech. Try again.', micFail:'Could not convert the audio. Check your connection and try again.',
     nots:'This browser does not support reading text aloud.', call:'Call', dir:'Directions', down:'Cannot reach the server. In an emergency call 999.', speak:'Read reply',
-    copy:'Copy', copied:'Copied', step:'Step', of:'of', nextStep:'Next step', prevStep:'Previous step', doneStep:'All steps done', quickT:'Quick guide', nearest:'Nearest', web:'Website', wsT:'Need a garage? Nearest garage:', allWs:'All garages', hintT:'Need a tow? Nearest recovery:', allRc:'All recovery', wa:'WhatsApp', cov:'Coverage', allUAE:'All UAE', waMsg:'Hello, I need a recovery truck. My location:', waMsg0:'Hello, I need a recovery truck. Sending you my location now.', rcNote:'If your spot is hard to describe, send your Live Location on WhatsApp to the driver so he reaches you faster.', sp_electrical:'Auto electrical', sp_ac:'A/C & cooling', sp_body:'Body & paint', sp_mechanic:'Mechanic & service', sp_glass:'Glass', sp_battery:'Batteries', sp_accessories:'Accessories', sp_tow:'Towing', sp_general:'General service', notRepair:'Not a repair garage', sv_tires:'Tyres & puncture', sv_oil:'Oil change', sv_wash:'Car wash', otherSvc:'Other nearby services (not repair garages)',
+    copy:'Copy', copied:'Copied', step:'Step', of:'of', nextStep:'Next step', prevStep:'Previous step', doneStep:'All steps done', quickT:'Quick guide', nearest:'Nearest', web:'Website', wsT:'Need a garage? Nearest garage:', allWs:'All garages', hintT:'Nearest tow truck', covC:'Coverage center', allRc:'All recovery', wa:'WhatsApp', cov:'Coverage', allUAE:'All UAE', waMsg:'Hello, I need a recovery truck. My location:', waMsg0:'Hello, I need a recovery truck. Sending you my location now.', rcNote:'If your spot is hard to describe, send your Live Location on WhatsApp to the driver so he reaches you faster.', sp_electrical:'Auto electrical', sp_ac:'A/C & cooling', sp_body:'Body & paint', sp_mechanic:'Mechanic & service', sp_glass:'Glass', sp_battery:'Batteries', sp_accessories:'Accessories', sp_tow:'Towing', sp_general:'General service', notRepair:'Not a repair garage', sv_tires:'Tyres & puncture', sv_oil:'Oil change', sv_wash:'Car wash', otherSvc:'Other nearby services (not repair garages)',
     discNote:'Sanad can sometimes get details wrong. This is general guidance, not a substitute for a qualified medical team in serious cases.'
   }
 };
@@ -1534,15 +1551,36 @@ const SP_ICONS = {
   glass: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l5-4"/><path d="M8 15l8-7"/>',
   battery: '<rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><path d="M7 12h4"/><path d="M9 10v4"/>',
   accessories: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
-  tow: '<path d="M1 16V6h11v10"/><path d="M12 9h5l3 3v4h-3"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  tow: '<path d="M2 16v-4h11v4"/><path d="M13 16v-5h4.5l3.5 3.5V16h-1"/><path d="M4 12l6.5-7.5"/><path d="M10.5 4.5V9"/><path d="M10.5 9a1.5 1.5 0 1 1-1.5 1.5"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
   general: '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2"/><path d="M18 17v2"/><path d="M7 14h.01"/><path d="M17 14h.01"/>',
 };
 const spIcon = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (SP_ICONS[k] || SP_ICONS.general) + '</svg>';
+function recoveryHintCard(hint) {
+  const h = document.createElement('div'); h.className = 'rc-hint tow';
+  const ht = document.createElement('div'); ht.className = 'rc-hint-top';
+  const hi = document.createElement('div'); hi.className = 'rc-ico'; hi.innerHTML = spIcon('tow');
+  const hx = document.createElement('div'); hx.className = 'rc-hint-txt';
+  const hb = document.createElement('b'); hb.textContent = t('hintT');
+  const hn = document.createElement('strong'); hn.className = 'rc-hint-area'; hn.textContent = hint.area || hint.name;
+  const hs = document.createElement('small'); hs.textContent = hint.name + (hint.km != null ? ' · ' + hint.km + ' km' : '');
+  hx.append(hb, hn, hs); ht.append(hi, hx);
+  const ha = document.createElement('div'); ha.className = 'svc-actions';
+  const hc = document.createElement('a'); hc.className = 'svc-btn call'; hc.href = 'tel:' + hint.phone.replace(/[^\d+]/g, ''); hc.innerHTML = CALL_ICON + '<span>' + t('call') + '</span>'; ha.appendChild(hc);
+  const hd = hint.phone.replace(/\D/g, '');
+  if (/^0?5\d{8}$/.test(hd)) {
+    const here = savedPlace || coords;
+    const msg = here ? t('waMsg') + ' https://www.google.com/maps?q=' + here.lat + ',' + here.lon : t('waMsg0');
+    const hw = document.createElement('a'); hw.className = 'svc-btn wa'; hw.target = '_blank'; hw.rel = 'noopener noreferrer'; hw.href = 'https://wa.me/971' + hd.replace(/^0/, '') + '?text=' + encodeURIComponent(msg); hw.innerHTML = WA_ICON + '<span>' + t('wa') + '</span>'; ha.appendChild(hw);
+  }
+  const hm = document.createElement('button'); hm.type = 'button'; hm.className = 'svc-btn web'; hm.textContent = t('allRc'); hm.onclick = () => send(cfg.lang === 'ar' ? 'أقرب ريكفري' : 'nearest recovery'); ha.appendChild(hm);
+  h.append(ht, ha); return h;
+}
 async function fillBot(el, reply, services = [], question = '', hint = null, wsHint = null) {
   const { intro, steps } = parseSteps(reply);
   el.textContent = '';
   await typeText(el, steps.length >= 2 ? intro : reply);
   if (steps.length >= 2) el.appendChild(buildStepCard(steps, detectScenario(question)?.id));
+  if (hint && hint.phone && !services.some(x => x.recovery)) el.appendChild(recoveryHintCard(hint));
   let sepShown = false;
   services.forEach((s, idx) => {
     const nonRepair = !!s.service && s.service !== 'repair';
@@ -1553,10 +1591,14 @@ async function fillBot(el, reply, services = [], question = '', hint = null, wsH
     }
     const d = document.createElement('div'); d.className = 'svc' + (s.recommended ? ' rec' : '') + (nonRepair ? ' other' : '') + (s.recovery ? ' rc' : '') + (s.allUAE ? ' all' : ''); d.style.setProperty('--i', idx);
     const top = document.createElement('div'); top.className = 'svc-top';
-    const info = document.createElement('div'); info.textContent = s.name;
-    if (s.recommended) { const b = document.createElement('span'); b.className = 'svc-badge'; b.textContent = t('nearest'); info.appendChild(b); }
+    const info = document.createElement('div');
+    if (s.recovery && s.area) {
+      const ar = document.createElement('div'); ar.className = 'rc-area'; ar.textContent = s.area; info.appendChild(ar);
+      const pv = document.createElement('div'); pv.className = 'rc-prov'; pv.textContent = s.name; info.appendChild(pv);
+    } else info.textContent = s.name;
+    if (s.recommended) { const b = document.createElement('span'); b.className = 'svc-badge'; b.textContent = t('nearest'); (info.querySelector('.rc-area') || info).appendChild(b); }
     const sm = document.createElement('small'); sm.textContent = s.distance; info.appendChild(sm);
-    if (Array.isArray(s.specialties) && s.specialties.length) {
+    if (Array.isArray(s.specialties) && s.specialties.length && !s.recovery) {
       const chips = document.createElement('div'); chips.className = 'svc-chips';
       s.specialties.slice(0, 3).forEach(k => { const c = document.createElement('span'); c.className = 'svc-chip'; c.innerHTML = spIcon(k) + '<span>' + (t('sp_' + k) || '') + '</span>'; chips.appendChild(c); });
       info.appendChild(chips);
@@ -1564,7 +1606,7 @@ async function fillBot(el, reply, services = [], question = '', hint = null, wsH
     if (nonRepair) { const tg = document.createElement('span'); tg.className = 'svc-tag'; tg.innerHTML = INFO_ICON + '<span>' + (t('sv_' + s.service) || '') + ' · ' + t('notRepair') + '</span>'; info.appendChild(tg); }
     if (s.recovery && s.distance) {
       const cv = document.createElement('span'); cv.className = 'rc-cover'; cv.innerHTML = PIN_ICON + '<span></span>';
-      cv.lastChild.textContent = s.allUAE ? t('allUAE') : t('cov') + ': ' + s.distance; info.appendChild(cv);
+      cv.lastChild.textContent = s.allUAE ? t('allUAE') : (s.area && s.km != null ? t('covC') + ' · ' + s.km + ' km' : t('cov') + ': ' + s.distance); info.appendChild(cv);
       const sm0 = info.querySelector(':scope > small'); if (sm0) sm0.remove();
     }
     if (s.recovery) {
@@ -1604,22 +1646,6 @@ async function fillBot(el, reply, services = [], question = '', hint = null, wsH
     }
     d.append(top, acts); el.appendChild(d);
   });
-  if (hint && hint.phone && !services.some(x => x.recovery)) {
-    const h = document.createElement('div'); h.className = 'rc-hint';
-    const ht = document.createElement('div'); ht.className = 'rc-hint-top';
-    const hi = document.createElement('div'); hi.className = 'rc-ico'; hi.innerHTML = spIcon('tow');
-    const hx = document.createElement('div'); const hb = document.createElement('b'); hb.textContent = t('hintT'); const hs = document.createElement('small'); hs.textContent = hint.name + ' · ' + hint.distance;
-    hx.append(hb, hs); ht.append(hi, hx);
-    const ha = document.createElement('div'); ha.className = 'svc-actions';
-    const hc = document.createElement('a'); hc.className = 'svc-btn call'; hc.href = 'tel:' + hint.phone.replace(/[^\d+]/g, ''); hc.innerHTML = CALL_ICON + '<span>' + t('call') + '</span>'; ha.appendChild(hc);
-    const hd = hint.phone.replace(/\D/g, ''); if (/^0?5\d{8}$/.test(hd)) {
-      const here = savedPlace || coords;
-      const msg = here ? t('waMsg') + ' https://www.google.com/maps?q=' + here.lat + ',' + here.lon : t('waMsg0');
-      const hw = document.createElement('a'); hw.className = 'svc-btn wa'; hw.target = '_blank'; hw.rel = 'noopener noreferrer'; hw.href = 'https://wa.me/971' + hd.replace(/^0/, '') + '?text=' + encodeURIComponent(msg); hw.innerHTML = WA_ICON + '<span>' + t('wa') + '</span>'; ha.appendChild(hw);
-    }
-    const hm = document.createElement('button'); hm.type = 'button'; hm.className = 'svc-btn web'; hm.textContent = t('allRc'); hm.onclick = () => send(cfg.lang === 'ar' ? 'أقرب ريكفري' : 'nearest recovery'); ha.appendChild(hm);
-    h.append(ht, ha); el.appendChild(h);
-  }
   if (wsHint && wsHint.name && services.some(x => x.recovery)) {
     const h = document.createElement('div'); h.className = 'rc-hint';
     const ht = document.createElement('div'); ht.className = 'rc-hint-top';
@@ -1686,6 +1712,21 @@ async function send(text) {
   } catch { await fillBot(el, t('down')); }
 }
 $('#f').onsubmit = e => { e.preventDefault(); send(); };
+
+// القائمة العليا (الإعدادات/موقعي/طوارئ): تختفي عند النزول وترجع بمجرد رفع بسيط، بدل ما تضطر ترجع لأول المحادثة
+(function () {
+  const hd = document.querySelector('header'); if (!hd) return;
+  const last = new WeakMap();
+  document.addEventListener('scroll', e => {
+    const tg = e.target, isDoc = tg === document || tg === document.documentElement || tg === document.body;
+    const y = isDoc ? window.scrollY : tg.scrollTop, key = isDoc ? document : tg;
+    const prev = last.has(key) ? last.get(key) : y, dy = y - prev;
+    if (y < 60) hd.classList.remove('hide');
+    else if (dy > 6) hd.classList.add('hide');
+    else if (dy < -6) hd.classList.remove('hide');
+    if (Math.abs(dy) > 6 || y < 60) last.set(key, y);
+  }, { passive: true, capture: true });
+})();
 
 // ---- تحديد الموقع ----
 // المكان اللي يقوله المستخدم بالدردشة (مثل "بني ياس شرق 13") يبقى محفوظًا طوال الجلسة حتى لو حدّث الصفحة

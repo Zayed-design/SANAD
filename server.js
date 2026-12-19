@@ -210,6 +210,8 @@ function nearbyRecovery(lat, lon, L) {
     recovery: true,
     specialties: ["tow"],
     distance: (en ? best.z.en || best.z.ar : best.z.ar) + " · " + (best.m / 1000).toFixed(1) + " km",
+    area: en ? best.z.en || best.z.ar : best.z.ar,
+    km: +(best.m / 1000).toFixed(1),
     recommended: i === 0,
   }));
   const g = RECOVERY.allUAE;
@@ -231,7 +233,7 @@ function nearbyRecovery(lat, lon, L) {
 function nearestRecoveryHint(lat, lon, L) {
   try {
     const h = nearbyRecovery(lat, lon, L).find(x => !x.allUAE);
-    return h ? { name: h.name, phone: h.phone, distance: h.distance } : null;
+    return h ? { name: h.name, phone: h.phone, distance: h.distance, area: h.area, km: h.km } : null;
   } catch { return null; }
 }
 
