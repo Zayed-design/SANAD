@@ -74,7 +74,7 @@ function loadRecovery() {
 const RECOVERY = loadRecovery();
 console.log(`[recovery] تم تحميل ${RECOVERY.providers.length} مزوّد ريكفري من recovery.json`);
 // كلمات الريكفري المحددة فقط (ريكفري/ونش/سطحة/winch...) — "سحب" و"tow" العامة تبقى للورش كما كانت
-const RECOVERY_RE = /(?<![؀-ۿ])(?:ال|لل|ب|ل)?(?:[ريد]ي?كس?فر[يى]|ريكوفري|ونش|وينش|سطح[ةه])(?![؀-ۿ])|\bwinch\b|flat ?bed|tow ?truck|recovery\s+(?:truck|vehicle|service)|(?:nearest|closest)\s+recovery(?!\s+position)/i;
+const RECOVERY_RE = /(?<![؀-ۿ])و?(?:ال|لل|ب|ل)?(?:[ريد][يى]?س?[كق]س?ا?[فڤ]ر[يى]?|[ريد][يى]?[كق][اأ]?[وؤ]ر[يى]|ريكوفري|و[يا]?نش|سطح[ةه])(?:ات)?(?![؀-ۿ])|(?<![؀-ۿ])(?:نقل|سحب|رفع|شيل|تحميل)\s+(?:ال)?(?:سيار|مركب|عربي)\S*|\bwinch\b|flat ?bed|tow ?truck|towing\s+(?:service|truck|car|vehicle)|(?:car|vehicle)\s+(?:recovery|towing|transport(?:er)?|carrier)|breakdown\s+(?:truck|service)|recovery\s+(?:truck|vehicle|service)|(?:nearest|closest)\s+recovery(?!\s+position)/i;
 
 // طلب تخصص معيّن (كهرباء سيارات، تكييف، سمكرة، زجاج، بطاريات، زينة/إكسسوارات): نلتقطه من نص المستخدم
 // ونفلتر النتائج على شارة التخصص بدل ما نعرض كل ورش التصليح. قيّدنا كلمة "كهرباء" بسياق السيارة عشان "انقطعت الكهرباء" ما تفتح بحث ورش.
@@ -218,6 +218,14 @@ function nearbyRecovery(lat, lon, L) {
     });
   }
   return out;
+}
+
+// تلميح الريكفري: يُرفق مع نتائج الورش (إضافة فقط، ما يغيّر قائمة الورش) ليظهر أقرب ريكفري تحت الورش
+function nearestRecoveryHint(lat, lon, L) {
+  try {
+    const h = nearbyRecovery(lat, lon, L).find(x => !x.allUAE);
+    return h ? { name: h.name, phone: h.phone, distance: h.distance } : null;
+  } catch { return null; }
 }
 
 // كاش قصير لنتائج Overpass لتفادي إعادة الاستعلام البطيء لنفس المنطقة
@@ -754,6 +762,7 @@ app.post("/api/assist", limit, async (req, res) => {
     la = savedPlace.lat; lo = savedPlace.lon; hasLoc = true; mentionedPlace = savedPlace.name; usedSaved = true;
   }
   const services = kind && hasLoc && !geocodeFailed ? (kind.recovery ? nearbyRecovery(la, lo, L) : await nearby(kind, la, lo, wantedService(text), spec)) : [];
+  const recoveryHint = kind && kind.curated && hasLoc && !geocodeFailed && services.length ? nearestRecoveryHint(la, lo, L) : null;
   const placeLine = usedSaved
     ? (kind ? `The search used the area the user told you earlier in this conversation ("${mentionedPlace}"), not their GPS — mention that briefly, and say they can name another place or press "My location" to change it.` : "")
     : placeResolved
@@ -765,7 +774,7 @@ app.post("/api/assist", limit, async (req, res) => {
       : "";
   const specLine = spec ? `SPECIALTY MODE: the user asked for a shop with this specialty: "${spec}" (electrical = car electrical, ac = car A/C, body = bodywork and paint, glass, battery, accessories = accessories/decoration/tint/upholstery). "Nearby results" are already filtered to that specialty, nearest first, whatever kind of shop it is. If the list is empty say plainly that no shop with that specialty was found in range and suggest asking for "أقرب ورشة" for general garages — never invent one.` : "";
 
-  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services, place: placeResolved });
+  if (!ai) return res.json({ reply: "AI is not enabled: set GEMINI_API_KEY. Emergency: 999.", services, recoveryHint, place: placeResolved });
 
   const systemInstruction = `You are "Sanad" (سند), a safety and services assistant in the UAE.
 SCOPE: only emergencies, first aid, safety guidance (fire, accidents, disasters), car breakdowns and roadside help, and finding nearby services (hospitals, clinics, garages).
@@ -795,7 +804,7 @@ Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
   const ck = cacheable ? replyKey(text, L) : "";
   if (cacheable) {
     const hit = replyCache.get(ck);
-    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services, place: placeResolved });
+    if (hit && Date.now() - hit.t < REPLY_TTL) return res.json({ reply: hit.v, services, recoveryHint, place: placeResolved });
   }
   // سقف عام: عند الزحام الشديد نرجّع رسالة لطيفة مع أرقام الطوارئ بدل ما نفشل بصمت (والورش تظهر لأنها ما تحتاج الذكاء الاصطناعي)
   if (++globalAiHits > GLOBAL_AI_PER_MIN) {
@@ -810,7 +819,7 @@ Nearby results: ${services.length ? JSON.stringify(services) : "none"}`;
       if (replyCache.size >= REPLY_MAX) replyCache.delete(replyCache.keys().next().value);
       replyCache.set(ck, { t: Date.now(), v: r.text });
     }
-    res.json({ reply: r.text || REFUSE[L], services, place: placeResolved });
+    res.json({ reply: r.text || REFUSE[L], services, recoveryHint, place: placeResolved });
   } catch (e) {
     const msg = isQuota(e)
       ? { ar: "الخدمة مزدحمة حاليًا (تجاوز الحد المسموح من الطلبات)، حاول بعد دقيقة.", en: "The service is busy right now (rate limit reached), please try again in a minute." }
