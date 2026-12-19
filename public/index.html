@@ -1628,13 +1628,17 @@ async function fillBot(el, reply, services = [], question = '', hint = null) {
   addActions(el, reply);
   chat.scrollTop = chat.scrollHeight;
 }
+const CAR_W = "(?:سيار|مركب|عربي|دباب|شاحن|بيك ?اب|car|vehicle|truck|pickup)";
+const TROUBLE_W = "(?:تعطل|معطل|عطلان|عطلت|عطل|خرب|ما\\s*(?:ت?شتغل|تدور|تمشي|تتحرك|تشتعل)|ماتت|طفت|علقت|غرزت|انحشر|stalled|broke\\s*down|broken\\s*down|won'?t\\s*start|not\\s*starting|dead|stuck)";
+const BREAKDOWN_RE = new RegExp(`${CAR_W}\\S*(?:\\s+\\S+){0,3}?\\s+${TROUBLE_W}|${TROUBLE_W}\\S*(?:\\s+\\S+){0,3}?\\s+${CAR_W}`, "i");
+const SAID_PLACE_RE = /(?:بني ?ياس|بنياس|شامخ|مصفح|مفرق|شهام|خالدي|كورنيش|محمد بن زايد|شخبوط|وثب|سويحان|جزير[ةه]|(?:شرق|غرب)\s*\d|bani ?yas|shamkha|mussafah|mafraq)/i;
 const RECOVERY_RE = /(?<![؀-ۿ])و?(?:ال|لل|ب|ل)?(?:[ريد][يى]?س?[كق]س?ا?[فڤ]ر[يى]?|[ريد][يى]?[كق][اأ]?[وؤ]ر[يى]|ريكوفري|و[يا]?نش|سطح[ةه])(?:ات)?(?![؀-ۿ])|(?<![؀-ۿ])(?:نقل|سحب|رفع|شيل|تحميل)\s+(?:ال)?(?:سيار|مركب|عربي)\S*|\bwinch\b|flat ?bed|tow ?truck|towing\s+(?:service|truck|car|vehicle)|(?:car|vehicle)\s+(?:recovery|towing|transport(?:er)?|carrier)|breakdown\s+(?:truck|service)|recovery\s+(?:truck|vehicle|service)|(?:nearest|closest)\s+recovery(?!\s+position)/i;
 async function send(text) {
   text = (text ?? inp.value).trim(); if (!text) return;
   inp.value = ''; app.classList.add('started'); insertDisclaimer(); add(text, 'user'); playSend();
   pushHistory('user', text);
-  const namesPlace = /(?:بالقرب من|بجوار|بجانب|(?<![أاإ])قرب|(?<![أاإ])جنب|قريب من|مقابل|بمحاذاة|near|close to|beside|next to)\s+\S/i.test(text);
-  const needsPlace = RECOVERY_RE.test(text) || /قريب|أقرب|مستشفى|عيادة|ميكانيك|ورشة|بنشر|تواير|إطار|اطار|تاير|مفشوش|مبنشر|مثقوب|(?<![\u0600-\u06FF])(?:ال|ب)?كفر(?:ات|ي|ك|ه)?(?![\u0600-\u06FF])|flat\s*ti|tyre|tire|puncture|غسيل|زيت|سحب|ونش|ريكفري|ريكفرى|ريكوفري|سطحة|وينش|winch|recovery\s+(?:truck|vehicle|service)|nearest|nearby|hospital|clinic|mechanic|garage|tow/i.test(text);
+  const namesPlace = SAID_PLACE_RE.test(text) || /(?:بالقرب من|بجوار|بجانب|(?<![أاإ])قرب|(?<![أاإ])جنب|قريب من|مقابل|بمحاذاة|near|close to|beside|next to)\s+\S/i.test(text);
+  const needsPlace = RECOVERY_RE.test(text) || (BREAKDOWN_RE.test(text) && !detectScenario(text)) || /قريب|أقرب|مستشفى|عيادة|ميكانيك|ورشة|بنشر|تواير|إطار|اطار|تاير|مفشوش|مبنشر|مثقوب|(?<![\u0600-\u06FF])(?:ال|ب)?كفر(?:ات|ي|ك|ه)?(?![\u0600-\u06FF])|flat\s*ti|tyre|tire|puncture|غسيل|زيت|سحب|ونش|ريكفري|ريكفرى|ريكوفري|سطحة|وينش|winch|recovery\s+(?:truck|vehicle|service)|nearest|nearby|hospital|clinic|mechanic|garage|tow/i.test(text);
   // إذا كانت الرسالة تطابق سيناريو إسعافي معروف (وليست طلب بحث عن مكان)، نعرض الخطوات والفيديو
   // فورًا من الدليل الجاهز بدل انتظار رد الذكاء الاصطناعي — أسرع وأدق في حالات الطوارئ
   const sc = !needsPlace ? detectScenario(text) : null;
